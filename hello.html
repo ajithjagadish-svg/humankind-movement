@@ -32,10 +32,10 @@
     <span class="brand-word">HUMANKIND<small>MOVEMENT</small></span>
   </a>
   <p lang="kn">ನಮಸ್ಕಾರ!</p>
-  <h1>Leave your number. We will message you.</h1>
-  <p class="lead">Tell us what you are interested in. It takes less than a minute.</p>
+  <h1>Book a time, or leave your number.</h1>
+  <p class="lead">It takes less than a minute. Waiting at the stall? Pick a time and come back then.</p>
 
-  <form class="contact-form" action="/api/event-enquiry" method="POST" data-ajax-form data-ga-event="event_enquiry_submit">
+  <form class="contact-form" action="/api/event-enquiry" method="POST">
     <div class="field">
       <label for="ev-name">Your name <span class="req">*</span></label>
       <input type="text" id="ev-name" name="name" autocomplete="name" maxlength="80" required>
@@ -53,6 +53,13 @@
       <label class="choice"><input type="checkbox" name="interests" value="Corporate or community workshop"> Corporate or community workshop</label>
       <label class="choice"><input type="checkbox" name="interests" value="Not sure yet"> Not sure yet, help me choose</label>
     </fieldset>
+    <div class="field" id="ev-slot-field" hidden>
+      <label for="ev-slot">Pick a 15 minute time today <span class="opt">(Stall 43)</span></label>
+      <select id="ev-slot" name="slot">
+        <option value="">No fixed time, just message me</option>
+      </select>
+      <p class="small">Please come 5 minutes early. If you cannot make it, tell us at the stall.</p>
+    </div>
     <div class="field">
       <label for="ev-time">Best time to message you <span class="opt">(optional)</span></label>
       <select id="ev-time" name="bestTime">
@@ -77,6 +84,47 @@
     <p class="small" style="margin-top:16px">We use these details only to get back to you. Our website and email services store them for us. We do not sell them. To have them removed, <a href="https://wa.me/919844059292?text=Please%20delete%20my%20details" rel="noopener">message us on WhatsApp</a>.</p>
   </form>
 </main>
-<script src="assets/js/form-submit.js"></script>
+<script>
+(function () {
+  var form = document.querySelector('form'), ok = form.querySelector('.form-status.ok'), err = form.querySelector('.form-status.err');
+  var button = form.querySelector('button[type=submit]'), field = document.getElementById('ev-slot-field'), select = document.getElementById('ev-slot');
+
+  function loadSlots() {
+    fetch('/api/event-slots', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (data) {
+      var chosen = select.value;
+      select.length = 1;
+      data.slots.forEach(function (s) {
+        var o = new Option(s.label + (s.left === 0 ? ' (booked)' : ''), s.time);
+        o.disabled = s.left === 0;
+        select.add(o);
+      });
+      select.value = chosen;
+      if (select.selectedIndex < 0 || select.options[select.selectedIndex].disabled) select.value = '';
+      field.hidden = data.slots.length === 0;
+    }).catch(function () { field.hidden = true; });
+  }
+
+  select.addEventListener('focus', loadSlots);
+  loadSlots();
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    ok.removeAttribute('data-active'); err.removeAttribute('data-active');
+    var data = {};
+    new FormData(form).forEach(function (value, key) { data[key] = key in data ? [].concat(data[key], value) : value; });
+    button.disabled = true;
+    fetch(form.getAttribute('action'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().then(function (body) { if (!r.ok) throw new Error(body.error || 'Something went wrong. Please try again.'); return body; }); })
+      .then(function (body) {
+        form.reset();
+        ok.textContent = body.slot ? 'Booked: ' + body.slot + ' today at ' + body.stall + '. Please take a screenshot.' : 'Thank you. We have your details and will message you.';
+        ok.setAttribute('data-active', '');
+        loadSlots();
+      })
+      .catch(function (error) { err.textContent = error.message || 'Something went wrong. Please try again.'; err.setAttribute('data-active', ''); loadSlots(); })
+      .finally(function () { button.disabled = false; });
+  });
+})();
+</script>
 </body>
 </html>
