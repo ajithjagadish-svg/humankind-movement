@@ -6,6 +6,9 @@ const EbookLead = require('../models/EbookLead');
 const Subscriber = require('../models/Subscriber');
 const CATEGORIES = require('../config/categories');
 const { sendResourceEmail, sendSubscriptionConfirmEmail } = require('../services/mailer');
+const EventBooking = require('../models/EventBooking');
+const { EVENT, upcomingSlots, label } = require('../config/event-slots');
+const { sendBookingInvite } = require('../services/bookingInvite');
 
 const router = express.Router();
 
@@ -105,6 +108,33 @@ const EVENT_INTERESTS = [
   'Not sure yet',
 ];
 
+// Free places per upcoming time slot at the event.
+router.get('/event-slots', async (req, res) => {
+  const taken = await EventBooking.aggregate([{ $match: { date: EVENT.date } }, { $group: { _id: '$time', n: { $sum: 1 } } }]);
+  const used = Object.fromEntries(taken.map((t) => [t._id, t.n]));
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    date: EVENT.date,
+    stall: EVENT.stall,
+    slots: upcomingSlots().map((time) => ({ time, label: label(time), left: Math.max(0, EVENT.capacity - (used[time] || 0)) })),
+  });
+});
+
+// Takes the first free seat in a slot; returns null when the slot is full.
+async function reserveSlot(data) {
+  await EventBooking.init();
+  const same = await EventBooking.findOne({ date: data.date, time: data.time, phone: data.phone });
+  if (same) return { booking: same, repeat: true };
+  for (let seat = 1; seat <= EVENT.capacity; seat += 1) {
+    try {
+      return { booking: await EventBooking.create({ ...data, seat }), repeat: false };
+    } catch (err) {
+      if (err.code !== 11000) throw err;
+    }
+  }
+  return null;
+}
+
 router.post('/event-enquiry', async (req, res) => {
   const body = req.body || {};
 
@@ -126,19 +156,46 @@ router.post('/event-enquiry', async (req, res) => {
     return res.status(400).json({ error: 'Please tick the box so we may contact you.' });
   }
 
-  const topic = `Stall sign-up: ${interests.join(', ')}`;
+  const slot = text(body.slot, 5);
+  let reservation = null;
+  if (slot) {
+    if (!upcomingSlots().includes(slot)) {
+      return res.status(409).json({ error: 'That time has passed. Please pick another time.' });
+    }
+    reservation = await reserveSlot({ date: EVENT.date, time: slot, name, phone: digits, interests });
+    if (!reservation) {
+      return res.status(409).json({ error: `${label(slot)} just filled up. Please pick another time.` });
+    }
+    if (reservation.repeat) return res.json({ ok: true, slot: label(slot), stall: EVENT.stall });
+  }
+
+  const topic = slot ? `Stall booking ${label(slot)}: ${interests.join(', ')}` : `Stall sign-up: ${interests.join(', ')}`;
   const message = [
+    `Time slot: ${slot ? `${label(slot)} on ${EVENT.date}` : 'none, message me'}`,
     `Interested in: ${interests.join(', ')}`,
     `Best time: ${text(body.bestTime, 20) || 'Any time'}`,
     `Note: ${text(body.note, 500) || 'None'}`,
     'Consent to contact on WhatsApp or phone: yes',
   ].join('\n');
 
-  await ContactSubmission.create({ name, email: 'Not given', phone, topic, location: 'QR sign-up page (/hello)', message });
+  try {
+    await ContactSubmission.create({ name, email: 'Not given', phone, topic, location: 'QR sign-up page (/hello)', message });
+  } catch (err) {
+    if (reservation) await EventBooking.deleteOne({ _id: reservation.booking._id });
+    throw err;
+  }
+
+  if (reservation) {
+    const { booking } = reservation;
+    const details = `Looking for: ${interests.join(', ')}\nName: ${name}\nWhatsApp: ${phone}\nNote: ${text(body.note, 500) || 'None'}`;
+    sendBookingInvite({ id: booking._id.toString(), time: slot, name, details })
+      .then((sent) => sent && EventBooking.updateOne({ _id: booking._id }, { inviteSent: true }))
+      .catch((err) => console.error('sendBookingInvite failed:', err.message));
+  }
 
   forwardToFormspree({ name, phone, message, _subject: 'New stall sign-up from Humankind Movement' });
 
-  res.json({ ok: true });
+  res.json({ ok: true, ...(slot ? { slot: label(slot), stall: EVENT.stall } : {}) });
 });
 
 router.post('/ebook-signup', async (req, res) => {
