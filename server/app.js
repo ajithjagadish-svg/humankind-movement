@@ -6,13 +6,14 @@ const MongoStore = require('connect-mongo');
 const adminRoutes = require('./routes/admin');
 const { createBlogRouter } = require('./routes/blog');
 const marketingRoutes = require('./routes/marketing');
+const shareCardRoutes = require('./routes/shareCards');
 const formsRoutes = require('./routes/forms');
 const { t } = require('./config/i18n');
 const { shortLinks } = require('./config/short-links');
 
 // Paths where a redirect must never rewrite case or trailing slashes:
 // tokens in URLs are case-sensitive, and admin/API/assets aren't pages.
-const NO_NORMALIZE = /^\/(admin|api|assets|healthz|blog\/subscribe|es\/blog\/subscribe|fr\/blog\/subscribe)(\/|$)/;
+const NO_NORMALIZE = /^\/(admin|api|assets|og|healthz|blog\/subscribe|es\/blog\/subscribe|fr\/blog\/subscribe)(\/|$)/;
 
 // One canonical URL per page: www -> apex, no trailing slash, lowercase.
 // Before this, www and the apex both served 200, /about/ 404'd and /ABOUT
@@ -88,6 +89,7 @@ function createApp(mongoUri) {
   });
 
   app.use('/admin', adminRoutes);
+  app.use('/og', shareCardRoutes);
   app.use('/blog', createBlogRouter('en'));
   app.use('/es/blog', createBlogRouter('es'));
   app.use('/fr/blog', createBlogRouter('fr'));

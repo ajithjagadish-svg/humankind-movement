@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.5",
+    "@fontsource/inter": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
     "bcrypt": "^5.1.1",
     "connect-mongo": "^5.1.0",
     "dotenv": "^16.4.5",
@@ -30,7 +32,8 @@
     "googleapis": "^144.0.0",
     "mongoose": "^8.9.5",
     "pdfkit": "^0.20.1",
-    "posthog-js": "^1.417.4"
+    "posthog-js": "^1.417.4",
+    "satori": "^0.64.3"
   },
   "devDependencies": {
     "cheerio": "^1.0.0",
