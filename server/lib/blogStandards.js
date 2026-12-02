@@ -138,12 +138,14 @@ async function checkRelatedLinks(bodyHtml, BlogPost) {
   return problems;
 }
 
-// The share card is a file in /assets/img/og (made locally with render-og-images.js --slug=, then committed and
-// deployed, because production has no Chrome). A hero image counts as the share image too.
+// The share image is never a blocker. A hero image or a card committed in /assets/img/og is used if present;
+// otherwise the site draws the card itself from the title and category (server/lib/shareCard.js, served at
+// /og/<slug>.png). Before 2026-12-02 the card had to be rendered on a Mac with Chrome, committed and deployed
+// by hand, and every new post stopped at the publish gate until someone did that.
 function shareImageExists(post) {
   if (post.heroImage && String(post.heroImage).trim()) return true;
-  if (!post.slug) return false;
-  return fs.existsSync(path.join(ROOT, 'assets', 'img', 'og', `${post.slug}.jpg`));
+  if (post.slug && fs.existsSync(path.join(ROOT, 'assets', 'img', 'og', `${post.slug}.jpg`))) return true;
+  return Boolean(post.title && String(post.title).trim()); // the site will draw it
 }
 
 // Everything that must be true before a standards post goes live.
@@ -154,9 +156,7 @@ async function publishProblems(post, BlogPost) {
   problems.push(...(await checkRelatedLinks(post.bodyHtml, BlogPost)));
   const review = post.review || {};
   for (const item of REVIEW_ITEMS) if (!review[item.key]) problems.push(`not ticked: ${item.label}`);
-  if (!shareImageExists(post)) problems.push(post.slug
-    ? `no share image: run "node server/scripts/render-og-images.js --slug=${post.slug}" locally, commit and deploy the card, or set a hero image`
-    : 'no share image yet: save the post first (it gets a slug), then render the card locally with render-og-images.js --slug=<slug>, commit and deploy it, or set a hero image');
+  if (!shareImageExists(post)) problems.push('no title yet, so the share card cannot be drawn: add a title');
   return problems;
 }
 

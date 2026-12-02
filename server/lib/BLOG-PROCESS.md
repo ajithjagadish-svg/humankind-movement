@@ -8,7 +8,7 @@ The rules are in code, in one file: `server/lib/blogStandards.js`. The admin edi
 4. **Review.** Grok and ChatGPT each review the final text, with the source open. Record what was adopted and rejected in `drafts/<name>/REVIEW.md`. Re-send after any big change.
 5. **Share card.** `node server/scripts/render-og-images.js --slug=<slug>` (needs local Chrome). Commit and deploy the card (needs Ajith's yes to push). A hero image also counts.
 6. **Ajith reads the final wording** and says yes.
-7. **Publish in the admin** (`/admin/posts`, open the post). The checklist panel must show "ready to publish": lint clean, related and service links real, all four review boxes ticked, share image present. Publishing is blocked until then; saving a draft never is.
+7. **Publish in the admin** (`/admin/posts`, open the post). The checklist panel must show "ready to publish": lint clean, related and service links real, all four review boxes ticked. The share image is drawn automatically from the title and category, so there is nothing to render or commit. Publishing is blocked until then; saving a draft never is.
 8. **After publishing:** `node server/scripts/after-publish.js <slug>` (indexing watchlist, live check), then the carousel, social captions (all channels, UTM links, teaser) and translations.
 
 Checks to run after any change to this: `node server/scripts/test-blog-standards.js`, `node server/scripts/test-admin-blog-standards.js`, and `node server/scripts/admin-smoke-test.js` (all 13 admin tabs, throwaway database).

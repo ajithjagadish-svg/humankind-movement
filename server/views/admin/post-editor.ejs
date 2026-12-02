@@ -33,7 +33,7 @@
               <% std.warnings.forEach(function(w) { %><li>Look at: <%= w %></li><% }) %>
             </ul>
           <% } %>
-          <p style="margin:8px 0 0; font-size:0.82rem; color:#6b6862;">Share image: <%= std.shareImage ? 'found' : 'not found yet (render it locally with node server/scripts/render-og-images.js --slug=<slug>, then commit and deploy)' %>.</p>
+          <p style="margin:8px 0 0; font-size:0.82rem; color:#6b6862;">Share image: <%= std.shareImage ? 'made automatically from the title (no action needed)' : 'add a title and the card is drawn for you' %>.</p>
         </div>
       <% } else if (post && post._id) { %>
         <p style="font-size:0.82rem; color:#6b6862; margin:0 0 1.2em;">This post predates the blog standard (3 Nov 2026), so the checklist is not enforced on it.</p>
