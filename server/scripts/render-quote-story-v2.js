@@ -59,6 +59,18 @@ const CARDS = [
     text: 'Your best breathing pace may be yours, not a number from an app.' },
   { slug: 'better-posture-range-of-positions', design: 'movement', eye: 'Posture', em: 'the range of positions',
     text: 'Better posture is not a position you achieve and hold. It is the range of positions your body can move through without bracing against itself.' },
+  { slug: 'settled-through-movement-first', design: 'nervous', eye: 'Nervous system', em: 'through movement before',
+    text: 'The nervous system gets settled through movement before it gets settled through conversation' },
+  { slug: 'understanding-the-person-is-the-work', design: 'movement', eye: 'Programming', em: 'Understanding the person',
+    text: 'The exercise is the easy part. Understanding the person it is going to for the next twelve weeks is the actual work.' },
+  { slug: 'noticing-accurately-is-the-hard-part', design: 'breath', eye: 'Awareness', em: 'Noticing accurately',
+    text: 'The correction is not the hard part. Noticing accurately, without immediately trying to fix what you notice, is the hard part.' },
+  { slug: 'moral-story-around-the-food', design: 'nervous', eye: 'Food', em: 'moral story wrapped around the food',
+    text: 'The food itself was rarely the actual problem. The moral story wrapped around the food was.' },
+  { slug: 'functional-is-the-fit', design: 'movement', eye: 'Functional training', em: 'the fit between the exercise',
+    text: 'Functional was never a description of the exercise. It was always a description of the fit between the exercise and the person doing it.' },
+  { slug: 'full-calendar-hiding-place', design: 'breath', eye: 'Time alone', em: 'its own kind of hiding place',
+    text: 'A full calendar can be its own kind of hiding place.' },
 ];
 
 function withEm(text, em, cls) {
