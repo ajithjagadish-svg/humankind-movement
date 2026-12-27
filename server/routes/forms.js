@@ -9,6 +9,7 @@ const { sendResourceEmail, sendSubscriptionConfirmEmail } = require('../services
 const EventBooking = require('../models/EventBooking');
 const { EVENT, upcomingSlots, label } = require('../config/event-slots');
 const { sendBookingInvite } = require('../services/bookingInvite');
+const { spamGuard, cleanShape, safe, turnstileSiteKey } = require('../middleware/spamGuard');
 
 const router = express.Router();
 
@@ -29,7 +30,12 @@ function forwardToFormspree(body) {
 
 const CONTACT_LOCALES = ['en', 'es', 'fr'];
 
-router.post('/contact', async (req, res) => {
+// The form script asks this to know whether to show the robot check.
+router.get('/form-config', (req, res) => {
+  res.json({ turnstileSiteKey: turnstileSiteKey() });
+});
+
+router.post('/contact', spamGuard, safe(async (req, res) => {
   const { name, email, phone, topic, location, message, locale, _gotcha } = req.body;
 
   // Honeypot: a bot fills every field, a human never sees this one. Pretend
@@ -56,7 +62,7 @@ router.post('/contact', async (req, res) => {
   forwardToFormspree({ name, email, phone, topic, location, message, _subject: `New contact form message from Humankind Movement${localeSuffix}` });
 
   res.json({ ok: true });
-});
+}));
 
 const REQUIRED_INTAKE_FIELDS = [
   'fullName',
@@ -78,7 +84,7 @@ const REQUIRED_INTAKE_FIELDS = [
   'sessionPreference',
 ];
 
-router.post('/intake', async (req, res) => {
+router.post('/intake', spamGuard, safe(async (req, res) => {
   const body = req.body;
 
   if (body._gotcha) return res.json({ ok: true });
@@ -95,7 +101,7 @@ router.post('/intake', async (req, res) => {
   });
 
   res.json({ ok: true });
-});
+}));
 
 // Short sign-up behind the QR code at stalls and events (hello.html). Stored as a
 // contact submission so it shows in the admin's existing list.
@@ -109,7 +115,7 @@ const EVENT_INTERESTS = [
 ];
 
 // Free places per upcoming time slot at the event.
-router.get('/event-slots', async (req, res) => {
+router.get('/event-slots', safe(async (req, res) => {
   const taken = await EventBooking.aggregate([{ $match: { date: EVENT.date } }, { $group: { _id: '$time', n: { $sum: 1 } } }]);
   const used = Object.fromEntries(taken.map((t) => [t._id, t.n]));
   res.set('Cache-Control', 'no-store');
@@ -118,7 +124,7 @@ router.get('/event-slots', async (req, res) => {
     stall: EVENT.stall,
     slots: upcomingSlots().map((time) => ({ time, label: label(time), left: Math.max(0, EVENT.capacity - (used[time] || 0)) })),
   });
-});
+}));
 
 // Takes the first free seat in a slot; returns null when the slot is full.
 async function reserveSlot(data) {
@@ -135,7 +141,7 @@ async function reserveSlot(data) {
   return null;
 }
 
-router.post('/event-enquiry', async (req, res) => {
+router.post('/event-enquiry', cleanShape, safe(async (req, res) => {
   const body = req.body || {};
 
   if (body._gotcha) return res.json({ ok: true });
@@ -196,9 +202,9 @@ router.post('/event-enquiry', async (req, res) => {
   forwardToFormspree({ name, phone, message, _subject: 'New stall sign-up from Humankind Movement' });
 
   res.json({ ok: true, ...(slot ? { slot: label(slot), stall: EVENT.stall } : {}) });
-});
+}));
 
-router.post('/ebook-signup', async (req, res) => {
+router.post('/ebook-signup', spamGuard, safe(async (req, res) => {
   const { name, email, mobileNumber, resource, _gotcha } = req.body;
 
   if (_gotcha) return res.json({ ok: true });
@@ -225,9 +231,9 @@ router.post('/ebook-signup', async (req, res) => {
   }
 
   res.json({ ok: true });
-});
+}));
 
-router.post('/blog-subscribe', async (req, res) => {
+router.post('/blog-subscribe', spamGuard, safe(async (req, res) => {
   const { email, category, _gotcha } = req.body;
 
   if (_gotcha) return res.json({ ok: true });
@@ -265,6 +271,6 @@ router.post('/blog-subscribe', async (req, res) => {
   }
 
   res.json({ ok: true });
-});
+}));
 
 module.exports = router;

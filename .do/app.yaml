@@ -44,6 +44,12 @@ services:
       - key: BREVO_SENDER_NAME
         scope: RUN_TIME
         value: Humankind Movement
+      - key: TURNSTILE_SITEKEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: TURNSTILE_SECRET
+        scope: RUN_TIME
+        type: SECRET
     health_check:
       http_path: /healthz
       initial_delay_seconds: 20
