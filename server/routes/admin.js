@@ -1000,6 +1000,7 @@ router.post('/carousels/:id/save', requireAuth, async (req, res, next) => {
     if (design !== 'classic' && !carouselDesigns.isLibraryDesign(design)) throw new Error('Unknown design.');
     if (design !== (carousel.design || 'classic')) slides = carouselDesigns.convertSlides(slides, carousel.design || 'classic', design);
     carousel.design = design;
+    carousel.background = req.body.background === 'plain' ? 'plain' : 'paper';
     carousel.slides = slides;
     await carousel.save();
   } catch (err) {
