@@ -40,6 +40,8 @@ const CarouselSchema = new mongoose.Schema(
     sourceId: { type: mongoose.Schema.Types.ObjectId, required: true },
     // 'classic' = the original template; anything else is a category design in server/lib/carouselDesigns.
     design: { type: String, default: 'classic' },
+    // Background for the light category designs (server/lib/carouselDesigns/paper.js).
+    background: { type: String, enum: ['paper', 'plain'], default: 'paper' },
     slides: [SlideSchema],
     status: { type: String, enum: ['draft', 'posted'], default: 'draft' },
   },

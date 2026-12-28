@@ -54,6 +54,11 @@
         <option value="classic" <%= !isLib ? 'selected' : '' %>>Classic (original template)</option>
         <% Object.keys(designInfo.designs).forEach(function(id) { %><option value="<%= id %>" <%= carousel.design === id ? 'selected' : '' %>><%= designInfo.designs[id].label %></option><% }) %>
       </select>
+      <% if (isLib) { %><label for="background-select">Background</label>
+      <select id="background-select">
+        <option value="paper" <%= carousel.background !== 'plain' ? 'selected' : '' %>>Torn paper</option>
+        <option value="plain" <%= carousel.background === 'plain' ? 'selected' : '' %>>Plain</option>
+      </select><% } %>
       <span class="design-hint" id="design-hint"><%= isLib ? designInfo.designs[carousel.design].description : 'Switching design saves your text first and fits it into the new layouts. Check every slide afterwards.' %></span>
     </div>
     <div id="warnings" class="warnings"></div>
@@ -62,6 +67,7 @@
       <form id="save-form" method="POST" action="/admin/carousels/<%= carousel._id %>/save">
         <input type="hidden" name="slidesJson" id="slidesJson">
         <input type="hidden" name="design" id="design-input" value="<%= isLib ? carousel.design : 'classic' %>">
+        <input type="hidden" name="background" id="background-input" value="<%= carousel.background === 'plain' ? 'plain' : 'paper' %>">
         <button type="submit" class="btn">Save changes</button>
       </form>
       <% if (!isLib) { %><form method="POST" action="/admin/carousels/<%= carousel._id %>/regenerate" onsubmit="return confirm('Regenerate will replace all current slide text with a fresh Claude response. Continue?');">
@@ -497,7 +503,13 @@ window.showCarouselChecks = function (j) {
     schedulePreview(idx);
   }
 
-  function carouselPayload() { return { design: DESIGN_ID, slides: slides }; }
+  var bgSelect = document.getElementById('background-select');
+  if (bgSelect) bgSelect.addEventListener('change', function () {
+    document.getElementById('background-input').value = bgSelect.value;
+    slides.forEach(function (_, i) { renderPreview(i); });
+  });
+
+  function carouselPayload() { return { design: DESIGN_ID, background: document.getElementById('background-input').value, slides: slides }; }
 
   function schedulePreview(idx) {
     // Nervous-system slides share one wide canvas, so every slide changes with any edit.

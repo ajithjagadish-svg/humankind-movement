@@ -3,6 +3,7 @@
 const base = require('./base');
 const { makeCtx, page, lines } = base;
 const { ART } = require('./art');
+const { wantsPaper, addPaper } = require('./paper');
 
 const DESIGNS = {};
 ['postpartum', 'corporate', 'neurodivergent', 'nervous', 'movement', 'breath'].forEach((id) => { DESIGNS[id] = require('./' + id); });
@@ -36,7 +37,9 @@ function renderSlidePage(carousel, i, mode) {
     const at2 = html.indexOf('>') + 1;
     html = html.slice(0, at2) + ART[data.art](data) + html.slice(at2);
   }
-  return page(ctx, design.css, html);
+  const full = page(ctx, design.css, html);
+  // Torn paper is the default background (see paper.js). Faded-photo slides keep their photo.
+  return wantsPaper(carousel) && !bgUrl ? addPaper(full, i) : full;
 }
 
 // Fields every layout gets for the optional faded background photo.
