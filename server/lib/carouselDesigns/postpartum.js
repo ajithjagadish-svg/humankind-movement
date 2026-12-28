@@ -123,7 +123,7 @@ const layouts = {
       const li = lines(d.bullets).map((t) => `<li>${esc(t)}</li>`).join('');
       return `<div class="s grain">${top(d.eyebrow, i, n)}
         <div class="center" style="top:130px"><h1 class="serif" style="font-size:${fit(d.headline, [[30, 52], [60, 42], [120, 34]])}px;line-height:1.06">${esc(d.headline)}</h1>
-          ${d.sub ? `<p class="sub" style="margin-top:20px">${esc(d.sub)}</p>` : ''}
+          ${d.sub ? `<p class="sub" style="margin-top:20px${d.subSize ? ';font-size:' + Number(d.subSize) + 'px' : ''}">${esc(d.sub)}</p>` : ''}
           ${li ? `<ul class="l hand" style="margin-top:22px">${li}</ul>` : ''}</div>${foot()}</div>`;
     },
   },

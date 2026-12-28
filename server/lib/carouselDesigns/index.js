@@ -1,7 +1,7 @@
 // Registry for the category carousel designs. A carousel has `design` ('classic' = the original template, which
 // lives in the editor/CLI and is not handled here) and slides of { layout, data }.
 const base = require('./base');
-const { makeCtx, page, lines } = base;
+const { makeCtx, page, lines, calloutHtml } = base;
 const { ART } = require('./art');
 const { wantsPaper, addPaper } = require('./paper');
 
@@ -18,7 +18,20 @@ function renderSlidePage(carousel, i, mode) {
   const ctx = makeCtx(mode || 'preview');
   const slides = carousel.slides || [];
   const n = slides.length;
-  if (design.renderSlide) return page(ctx, design.css, design.renderSlide(carousel, i, ctx));
+  if (design.renderSlide) {
+    // Wide-canvas designs (breath, nervous) draw their own page, so add the example / recap box here too.
+    // Without this the box silently never appears although the checker counts it.
+    let wide = design.renderSlide(carousel, i, ctx);
+    const own = (slides[i] && slides[i].data) || {};
+    if (own.example || own.takeaway) {
+      const light = wide.includes(`class="sl light" style="left:${i * 540}px"`);
+      // Solid background so the wave or heart line behind never runs through the words.
+      const box = `<style>.callout{background:#fffdf9}.callout.dark{background:#241b17}</style><div class="sl ${light ? 'light' : ''}" style="left:0;top:0;pointer-events:none">${calloutHtml(own, !light)}</div>`;
+      const end = wide.lastIndexOf('</div>');
+      wide = wide.slice(0, end) + box + wide.slice(end);
+    }
+    return page(ctx, design.css, wide);
+  }
   const s = slides[i] || {};
   const layoutId = design.layouts[s.layout] ? s.layout : design.coverLayout;
   const data = s.data || {};
@@ -37,6 +50,13 @@ function renderSlidePage(carousel, i, mode) {
     const at2 = html.indexOf('>') + 1;
     html = html.slice(0, at2) + ART[data.art](data) + html.slice(at2);
   }
+  // Optional example / one-line recap box (any layout), sits above the footer.
+  if (data.example || data.takeaway) {
+    const dark = /class="s [^"]*\b(white|red)\b/.test(html);
+    const box = calloutHtml(data, dark);
+    const end = html.lastIndexOf('</div>');
+    if (box && end > 0) html = html.slice(0, end) + box + html.slice(end);
+  }
   const full = page(ctx, design.css, html);
   // Torn paper is the default background (see paper.js). Faded-photo slides keep their photo.
   return wantsPaper(carousel) && !bgUrl ? addPaper(full, i) : full;
@@ -44,6 +64,8 @@ function renderSlidePage(carousel, i, mode) {
 
 // Fields every layout gets for the optional faded background photo.
 const BG_FIELDS = [
+  { key: 'example', label: 'For example (one concrete sentence that pictures the claim; fills the blank space)', type: 'textarea' },
+  { key: 'takeaway', label: 'In one line (the whole carousel in one sentence; use on the last slide)', type: 'textarea' },
   { key: 'art', label: 'Quiet artwork for blank space (lying-cover, lying-list, breath-line, numerals, breath-underline, breath-short)', type: 'text' },
   { key: 'bgPhoto', label: 'Faded background photo (optional)', type: 'photo' },
   { key: 'bgOpacity', label: 'Background photo strength, 0 to 100 (low on early slides, 100 on the last)', type: 'number' },

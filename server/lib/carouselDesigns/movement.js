@@ -129,8 +129,22 @@ const layouts = {
       return `<div class="s red">${top(d.eyebrow || 'YOUR TURN', i, n)}
         <div style="position:absolute;left:44px;top:110px;width:330px;color:#fff"><div class="cond" style="font-size:44px;line-height:.98">${esc(d.headline)}</div>
           ${d.button ? `<div style="margin-top:20px"><span class="cta">${esc(d.button)}</span></div>` : ''}</div>
-        ${d.photo ? `<img src="${esc(ctx.photoUrl(d.photo))}" style="position:absolute;right:44px;bottom:150px;width:250px;height:250px;object-fit:cover;border-radius:18px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5)">` : ''}
+        ${d.photo ? `<img src="${esc(ctx.photoUrl(d.photo))}" style="position:absolute;right:44px;${d.takeaway ? 'top:106px;width:128px;height:128px' : 'bottom:150px;width:250px;height:250px'};object-fit:cover;border-radius:18px;box-shadow:0 14px 30px -12px rgba(0,0,0,.5)">` : ''}
         ${small(d.note, 'bottom:78px;color:#ffe3de')}${foot()}</div>`;
+    },
+  },
+  'photo-split': {
+    label: 'Photo on top, text below (no text over faces)',
+    fields: [EYE, PHOTO, FOCUS,
+      { key: 'headline', label: 'Headline', type: 'textarea' },
+      { key: 'sub', label: 'Supporting sentence', type: 'textarea' }],
+    render(d, { i, n, ctx }) {
+      const hs = fit(d.headline, [[30, 44], [60, 38], [200, 34]]);
+      return `<div class="s"><div style="position:absolute;left:0;top:0;width:540px;height:388px;background-image:url('${esc(ctx.photoUrl(d.photo))}');background-size:cover;background-position:${esc(d.focus || '50% 40%')}"></div>
+        <div style="position:absolute;left:0;top:0;width:540px;height:110px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))"></div>
+        <div class="white">${top(d.eyebrow, i, n)}</div>
+        <div style="position:absolute;left:44px;right:44px;top:408px"><div class="cond" style="font-size:${hs}px;line-height:.98">${esc(d.headline)}</div>
+          ${d.sub ? `<p style="margin-top:12px;font-size:18px;line-height:1.42;color:var(--muted);font-weight:500">${esc(d.sub)}</p>` : ''}</div>${foot()}</div>`;
     },
   },
   text: {
@@ -140,11 +154,13 @@ const layouts = {
       { key: 'sub', label: 'Supporting sentence', type: 'textarea' },
       { key: 'bullets', label: 'Bullets (one per line)', type: 'lines' }],
     render(d, { i, n }) {
-      const li = lines(d.bullets).map((t) => `<div style="font-size:21px;line-height:1.6;font-weight:600">${esc(t)}</div>`).join('');
+      const li = lines(d.bullets).map((t) => `<div style="font-size:22px;line-height:1.6;font-weight:600">${esc(t)}</div>`).join('');
+      const hs = fit(d.headline, [[26, 62], [40, 52], [60, 46], [200, 40]]);
+      const sub = d.sub ? (String(d.sub).length > 105 ? 21 : 24) : 0;
       return `<div class="s">${top(d.eyebrow, i, n)}
-        <div style="position:absolute;left:44px;right:44px;top:108px"><div class="cond" style="font-size:50px;line-height:.98">${esc(d.headline)}</div>
-          ${d.sub ? `<p style="margin-top:18px;font-size:19px;line-height:1.5;color:var(--muted);font-weight:500">${esc(d.sub)}</p>` : ''}</div>
-        ${li ? `<div style="position:absolute;left:44px;right:44px;top:330px">${li}</div>` : ''}${foot()}</div>`;
+        <div style="position:absolute;left:44px;right:44px;top:104px"><div class="cond" style="font-size:${hs}px;line-height:.98">${esc(d.headline)}</div>
+          ${d.sub ? `<p style="margin-top:20px;font-size:${sub}px;line-height:1.45;color:var(--muted);font-weight:500">${esc(d.sub)}</p>` : ''}</div>
+        ${li ? `<div style="position:absolute;left:44px;right:44px;top:350px">${li}</div>` : ''}${foot()}</div>`;
     },
   },
 };

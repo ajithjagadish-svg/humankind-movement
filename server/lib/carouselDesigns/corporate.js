@@ -58,21 +58,22 @@ const layouts = {
       const rows = lines(d.items).map((t) => `<div class="row"><span><span class="tick">&#10003;</span>${esc(t)}</span></div>`).join('');
       return `<div class="s">${top(d.eyebrow, i, n)}
         <div style="position:absolute;left:44px;right:44px;top:112px"><div class="fig">${esc(d.fig)}</div><h2 class="serif" style="margin-top:10px">${esc(d.headline)}</h2></div>
-        <div style="position:absolute;left:44px;right:44px;top:332px">${rows}</div>${small(d.small, 'bottom:80px')}${foot()}</div>`;
+        <div style="position:absolute;left:44px;right:44px;top:${d.example || d.takeaway ? 332 : 276}px">${rows}</div>${small(d.small, 'bottom:80px')}${foot()}</div>`;
     },
   },
   rows: {
     label: 'Rows with a value (+ blurred teaser number)',
     fields: [EYE, FIG,
       { key: 'headline', label: 'Headline (serif)', type: 'textarea' },
+      { key: 'sub', label: 'Line under the headline (optional)', type: 'text' },
       { key: 'rows', label: 'Rows, "name | value" one per line (up to 4)', type: 'lines' },
       { key: 'teaser', label: 'Blurred teaser text (optional, e.g. 1.3 of 8)', type: 'text' },
       { key: 'hint', label: 'Hint beside it (e.g. why? swipe)', type: 'text' }],
     render(d, { i, n }) {
       const rows = lines(d.rows).slice(0, 4).map((t) => { const [a, b] = t.split('|').map((s) => s.trim()); return `<div class="row"><span>${esc(a)}</span><span>${esc(b)}</span></div>`; }).join('');
       return `<div class="s">${top(d.eyebrow, i, n)}
-        <div style="position:absolute;left:44px;right:44px;top:112px"><div class="fig">${esc(d.fig)}</div><h2 class="serif" style="margin-top:10px;font-size:36px">${esc(d.headline)}</h2></div>
-        <div style="position:absolute;left:44px;right:44px;top:236px">${rows}</div>
+        <div style="position:absolute;left:44px;right:44px;top:112px"><div class="fig">${esc(d.fig)}</div><h2 class="serif" style="margin-top:10px;font-size:36px">${esc(d.headline)}</h2>${d.sub ? `<p style="margin-top:8px;font-size:18px;color:var(--muted)">${esc(d.sub)}</p>` : ''}</div>
+        <div style="position:absolute;left:44px;right:44px;top:250px">${rows}</div>
         ${d.teaser ? `<div class="serif" style="position:absolute;left:44px;top:512px;font-size:76px;line-height:1;color:#c0392b;filter:blur(12px)">${esc(d.teaser)}</div>` : ''}
         ${d.hint ? `<div style="position:absolute;right:44px;top:540px;font-size:13px;font-weight:700;color:var(--muted)">${esc(d.hint)} &rarr;</div>` : ''}${foot()}</div>`;
     },
@@ -108,7 +109,7 @@ const layouts = {
           ${d.sub ? `<div style="margin-top:22px;font-size:17px;line-height:1.5;color:#44546a">${esc(d.sub)}</div>` : ''}
           ${d.button ? `<div style="margin-top:22px"><span class="cta">${esc(d.button)}</span></div>` : ''}</div>
         ${d.photo ? `<div class="circle" style="position:absolute;width:128px;height:128px;right:44px;top:372px;border:4px solid #e3e9ef;box-shadow:0 10px 24px -10px rgba(0,0,0,.35)"><img src="${esc(ctx.photoUrl(d.photo))}"></div>` : ''}
-        ${small(d.note, 'bottom:78px;right:190px')}${foot()}</div>`;
+        ${small(d.note, 'bottom:78px;right:' + (d.photo ? 190 : 44) + 'px')}${foot()}</div>`;
     },
   },
   text: {
@@ -120,8 +121,8 @@ const layouts = {
     render(d, { i, n }) {
       const li = lines(d.bullets).map((t) => `<div class="row"><span>${esc(t)}</span></div>`).join('');
       return `<div class="s">${top(d.eyebrow, i, n)}
-        <div style="position:absolute;left:44px;right:44px;top:112px"><div class="fig">${esc(d.fig)}</div><h2 class="serif" style="margin-top:10px">${esc(d.headline)}</h2>
-          ${d.sub ? `<p style="margin-top:18px;font-size:19px;line-height:1.5;color:var(--muted)">${esc(d.sub)}</p>` : ''}</div>
+        <div style="position:absolute;left:44px;right:44px;top:108px"><div class="fig">${esc(d.fig)}</div><h2 class="serif" style="margin-top:10px;font-size:${fit(d.headline, [[30, 54], [60, 46], [110, 40], [220, 34]])}px">${esc(d.headline)}</h2>
+          ${d.sub ? `<p style="margin-top:20px;font-size:${String(d.sub).length > 150 ? 21 : 24}px;line-height:1.45;color:var(--muted)">${esc(d.sub)}</p>` : ''}</div>
         ${li ? `<div style="position:absolute;left:44px;right:44px;top:360px">${li}</div>` : ''}${foot()}</div>`;
     },
   },

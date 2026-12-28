@@ -72,6 +72,13 @@ body{margin:0;background:#888}
 .small{position:absolute;left:44px;right:44px;bottom:78px;font-size:13.5px;line-height:1.4;color:var(--muted);z-index:5}
 .cta{display:inline-block;font-weight:700;font-size:15px;padding:12px 22px;border-radius:99px}
 .circle{border-radius:50%;overflow:hidden}
+.callout{position:absolute;left:44px;right:44px;bottom:84px;z-index:6;padding:16px 20px 17px;border-left:6px solid var(--accent);border-radius:4px;background:rgba(255,255,255,.62);color:var(--ink)}
+.callout.dark{background:rgba(0,0,0,.30);color:#fff;border-left-color:#fff}
+.callout .cl{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.callout.dark .cl{color:#ffe3de}
+.callout .ct{font-size:20px;line-height:1.38;font-weight:600}
+.callout .ct.big{font-size:23px;line-height:1.3;font-weight:700}
+.callout + .callout{bottom:auto}
 .circle img{width:100%;height:100%;object-fit:cover;display:block}
 `;
 
@@ -107,4 +114,17 @@ function dotGrid(filled, total, cols, step, size, colors) {
   return d;
 }
 
-module.exports = { ASSETS, PHOTO_DIR, FONT_DIR, HANDLE, MARK, esc, lines, listPhotos, photoFileName, makeCtx, BASE_CSS, foot, top, small, page, fit, dotGrid };
+// Optional example / takeaway boxes (any layout). example = a concrete picture of the claim; takeaway = the one-line
+// recap, used on the last slide. Added 2026-11-14 so short slides are not half blank and a first read lands.
+function calloutHtml(d, dark) {
+  // keep clear of a small-print note that sits above the footer
+  const noteH = d.note ? Math.ceil(String(d.note).length / 60) * 19 + 14 : 0;
+  const bottom = 84 + (noteH ? noteH - 6 : 0);
+  const mk = (cls, label, text, big) => `<div class="callout ${dark ? 'dark' : ''}" style="bottom:${bottom}px"><div class="cl">${esc(label)}</div><div class="ct ${big ? 'big' : ''}">${esc(text)}</div></div>`;
+  if (d.takeaway && d.example) return `<div class="callout ${dark ? 'dark' : ''}" style="bottom:${bottom}px"><div class="cl">${esc(d.exampleLabel || 'For example')}</div><div class="ct">${esc(d.example)}</div><div class="cl" style="margin-top:12px">${esc(d.takeawayLabel || 'In one line')}</div><div class="ct big">${esc(d.takeaway)}</div></div>`;
+  if (d.takeaway) return mk('', d.takeawayLabel || 'In one line', d.takeaway, true);
+  if (d.example) return mk('', d.exampleLabel || 'For example', d.example, false);
+  return '';
+}
+
+module.exports = { calloutHtml, ASSETS, PHOTO_DIR, FONT_DIR, HANDLE, MARK, esc, lines, listPhotos, photoFileName, makeCtx, BASE_CSS, foot, top, small, page, fit, dotGrid };
