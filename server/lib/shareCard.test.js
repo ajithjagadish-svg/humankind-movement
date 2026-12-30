@@ -47,3 +47,20 @@ test('GET /og/<slug>.png serves a card for a published post and 404s otherwise',
     server.close();
   }
 });
+
+test('GET /og/<slug>.png also serves translated posts (no English-only filter)', async () => {
+  const original = BlogPost.findOne;
+  let asked;
+  BlogPost.findOne = (q) => { asked = q; return { select: () => ({ lean: async () => ({ slug: q.slug, title: 'Por qu\u00e9 duelen las rodillas', categoryLabel: 'Movimiento' }) }) }; };
+  const app = express();
+  app.use('/og', require('../routes/shareCards'));
+  const server = http.createServer(app).listen(0);
+  try {
+    const status = await new Promise((resolve, reject) => http.get({ port: server.address().port, path: '/og/por-que.png' }, (r) => { r.resume(); resolve(r.statusCode); }).on('error', reject));
+    assert.strictEqual(status, 200);
+    assert.strictEqual(asked.locale, undefined);
+  } finally {
+    BlogPost.findOne = original;
+    server.close();
+  }
+});
