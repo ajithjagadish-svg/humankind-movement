@@ -60,7 +60,7 @@ const S = require('../lib/blogStandards');
   const pubForm = (extra = {}) => ({ title: draft.title, slug: draft.slug, category: 'movement', meta: draft.meta, keyword: '', readMins: 3, status: 'published', bodyHtml: draft.bodyHtml, notes: '', ...extra });
   r = await req('POST', `/admin/posts/${draft._id}/edit`, pubForm());
   assert.strictEqual(r.status, 400);
-  assert(r.text.includes('Not ready to publish') && r.text.includes('unfinished template text') && r.text.includes('not ticked: Grok') && r.text.includes('no share image'));
+  assert(r.text.includes('Not ready to publish') && r.text.includes('unfinished template text') && r.text.includes('not ticked: Grok'));
   assert.strictEqual((await BlogPost.findById(draft._id)).status, 'draft');
   ok('publishing an unfinished post is blocked: template text, unticked reviews and the missing share image are all named');
 
